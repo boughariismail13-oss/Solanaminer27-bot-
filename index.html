@@ -1,0 +1,64 @@
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>تطبيق التعدين المصغر</title>
+    <!-- 1. هذا السطر هو أهم جزء لربط الموقع بتيليجرام -->
+    <script src="https://telegram.org"></script>
+    
+    <style>
+        /* 2. تنسيق الألوان والشكل ليتناسب مع شاشة الهاتف */
+        body {
+            background-color: #121212;
+            color: #ffffff;
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .balance { font-size: 36px; font-weight: bold; color: #f3ba2f; margin: 20px 0; }
+        .mine-btn {
+            background: linear-gradient(45deg, #f3ba2f, #ff8c00);
+            border: none;
+            border-radius: 50%;
+            width: 150px;
+            height: 150px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #000;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(243, 186, 47, 0.5);
+        }
+        .mine-btn:active { transform: scale(0.95); }
+    </style>
+</head>
+<body>
+
+    <h3 id="username">مرحباً بك!</h3>
+    <div class="balance" id="score">0.00</div>
+    <button class="mine-btn" onclick="mine()">اضغط للتعدين</button>
+
+    <script>
+        // 3. برمجة التفاعل وجلب اسم المستخدم من تيليجرام
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // لجعل التطبيق يملأ شاشة الهاتف
+
+        // عرض اسم مستخدم تيليجرام تلقائياً
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            document.getElementById("username").innerText = "مرحباً، " + tg.initDataUnsafe.user.first_name;
+        }
+
+        // منطق التعدين البسيط
+        let coins = 0;
+        function mine() {
+            coins += 1;
+            document.getElementById("score").innerText = coins.toFixed(2);
+            // اهتزاز خفيف للهاتف عند الضغط
+            tg.HapticFeedback.impactOccurred('light');
+        }
+    </script>
+</body>
+</html>
