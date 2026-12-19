@@ -338,3 +338,432 @@
     </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة التعدين والمهام</title>
+    <style>
+        :root {
+            --primary: #8b5cf6;       /* بنفسجي أساسي */
+            --primary-dark: #6d28d9;  /* بنفسجي داكن */
+            --bg: #130b24;            /* خلفية بنفسجية داكنة جداً */
+            --card: #1f1438;          /* لون البطاقات */
+            --border: #3b2766;        /* لون الحدود */
+            --text: #f8fafc;
+            --muted: #b8a8d8;
+            --success: #10b981;
+        }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body {
+            margin: 0;
+            background-color: var(--bg);
+            color: var(--text);
+            padding-bottom: 85px;
+        }
+        /* الشريط العلوي */
+        .header {
+            background: var(--card);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .balance-badge {
+            background: rgba(139, 92, 246, 0.2);
+            color: #d8b4fe;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            border: 1px solid var(--primary);
+        }
+        .container { padding: 20px; max-width: 500px; margin: auto; }
+        .page { display: none; animation: fadeIn 0.3s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* البطاقات */
+        .card {
+            background: var(--card);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+        }
+        /* بطاقة التعدين */
+        .mining-card {
+            background: linear-gradient(135deg, #2e1859 0%, #1f1438 100%);
+            text-align: center;
+            border: 1px solid var(--primary);
+        }
+        .mining-counter {
+            font-size: 32px;
+            font-weight: bold;
+            color: #e9d5ff;
+            margin: 10px 0;
+            font-family: monospace;
+        }
+        .task-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .task-info h4 { margin: 0 0 5px 0; font-size: 15px; }
+        .task-info span { color: var(--success); font-size: 13px; font-weight: bold; }
+        
+        /* الأزرار والمدخلات */
+        button {
+            background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            padding: 9px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        button:hover { opacity: 0.9; }
+        button:disabled { background: #475569; cursor: not-allowed; }
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: white;
+        }
+
+        /* نافذة الإعلان المنبثقة */
+        .ad-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .ad-box {
+            background: var(--card);
+            border: 2px solid var(--primary);
+            border-radius: 16px;
+            padding: 25px;
+            text-align: center;
+            max-width: 380px;
+            width: 100%;
+        }
+
+        /* شريط التنقل السفلي */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            background: var(--card);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            border-top: 1px solid var(--border);
+        }
+        .nav-item {
+            color: var(--muted);
+            text-align: center;
+            font-size: 12px;
+            cursor: pointer;
+            flex: 1;
+        }
+        .nav-item.active { color: #c084fc; font-weight: bold; }
+        .nav-icon { font-size: 20px; display: block; margin-bottom: 3px; }
+    </style>
+</head>
+<body>
+
+    <!-- الهيدر -->
+    <div class="header">
+        <strong>💎 منصة التعدين والمهام</strong>
+        <div class="balance-badge">الرصيد: <span id="userBalance">0.00</span> نقطة</div>
+    </div>
+
+    <div class="container">
+        
+        <!-- 1. خانة المهام والتعدين -->
+        <div id="tasks" class="page active">
+            
+            <!-- قسم التعدين -->
+            <div class="card mining-card">
+                <span style="font-size: 13px; color: var(--muted);">⛏️ عداد التعدين السحابي</span>
+                <div class="mining-counter" id="miningDisplay">0.00</div>
+                <div style="display: flex; gap: 10px; justify-content: center;">
+                    <button id="mineBtn" onclick="toggleMining()" style="flex: 1;">بدء التعدين</button>
+                    <button id="claimBtn" onclick="claimMined()" style="background: var(--success); display: none;">جمع الأرباح</button>
+                </div>
+            </div>
+
+            <h3>📺 مهام مشاهدة الإعلانات</h3>
+            
+            <div class="card task-item">
+                <div class="task-info">
+                    <h4>مشاهدة إعلان فيديو #1</h4>
+                    <span>+10 نقاط</span>
+                </div>
+                <button onclick="watchAd(this, 10)">مشاهدة</button>
+            </div>
+
+            <div class="card task-item">
+                <div class="task-info">
+                    <h4>مشاهدة إعلان ترويجي #2</h4>
+                    <span>+10 نقاط</span>
+                </div>
+                <button onclick="watchAd(this, 10)">مشاهدة</button>
+            </div>
+
+            <div class="card task-item">
+                <div class="task-info">
+                    <h4>مشاهدة إعلان سريع #3</h4>
+                    <span>+10 نقاط</span>
+                </div>
+                <button onclick="watchAd(this, 10)">مشاهدة</button>
+            </div>
+
+            <h3>📋 مهام القنوات والبوتات</h3>
+
+            <div class="card task-item">
+                <div class="task-info">
+                    <h4>▶️ الاشتراك في قناة يوتيوب</h4>
+                    <span>+10 نقاط</span>
+                </div>
+                <button onclick="completeTask(this, 10, 'https://youtube.com')">انضمام</button>
+            </div>
+
+            <div class="card task-item">
+                <div class="task-info">
+                    <h4>✈️ الانضمام لقناة تيليجرام</h4>
+                    <span>+10 نقاط</span>
+                </div>
+                <button onclick="completeTask(this, 10, 'https://t.me')">انضمام</button>
+            </div>
+
+            <div class="card task-item">
+                <div class="task-info">
+                    <h4>🤖 الانضمام إلى البوت</h4>
+                    <span>+10 نقاط</span>
+                </div>
+                <button onclick="completeTask(this, 10, 'https://t.me')">تشغيل</button>
+            </div>
+        </div>
+
+        <!-- 2. خانة المحفظة -->
+        <div id="wallet" class="page">
+            <h3>💰 المحفظة والسحب</h3>
+            <div class="card" style="text-align: center;">
+                <p style="color: var(--muted); margin: 0;">رصيدك القابل للسحب</p>
+                <h1 style="color: #d8b4fe; margin: 10px 0;"><span id="walletBalance">0.00</span> نقطة</h1>
+                <p style="font-size: 13px; color: var(--muted);">الحد الأدنى للسحب: 500 نقطة</p>
+                <button style="width: 100%; margin-top: 10px;" onclick="withdraw()">طلب سحب الأرباح</button>
+            </div>
+            <div class="card">
+                <h4>سجل المعاملات</h4>
+                <p id="history" style="color: var(--muted); font-size: 14px;">لا توجد عمليات سحب سابقة.</p>
+            </div>
+        </div>
+
+        <!-- 3. خانة ربط المحفظة -->
+        <div id="connect" class="page">
+            <h3>🔗 ربط المحفظة الرقمية</h3>
+            <div class="card">
+                <p style="font-size: 14px; color: var(--muted);">أدخل عنوان محفظتك (TON / USDT BEP20) لاستلام الأرباح:</p>
+                <input type="text" id="walletAddress" placeholder="مثال: UQD... أو 0x...">
+                <button style="width: 100%;" onclick="saveWallet()">حفظ وربط المحفظة</button>
+                <p id="walletStatus" style="color: var(--success); font-size: 13px; margin-top: 10px;"></p>
+            </div>
+        </div>
+
+        <!-- 4. خانة الملف الشخصي (بدون حساب تجريبي) -->
+        <div id="profile" class="page">
+            <h3>👤 الملف الشخصي</h3>
+            <div class="card">
+                <p><strong>اسم المستخدم:</strong> <span id="displayUsername">عضو نشط</span></p>
+                <p><strong>حالة الحساب:</strong> <span style="color: var(--success);">مفعّل ✓</span></p>
+                <p><strong>المهام المنجزة:</strong> <span id="tasksCount">0</span></p>
+                <p><strong>المحفظة المرتبطة:</strong> <span id="profileWallet" style="color: var(--muted);">غير مرتبطة</span></p>
+            </div>
+            <div class="card">
+                <label style="font-size: 13px; color: var(--muted);">تعديل اسم المستخدم:</label>
+                <input type="text" id="usernameInput" placeholder="اكتب اسمك هنا...">
+                <button style="width: 100%;" onclick="updateUsername()">حفظ الاسم</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- نافذة عرض الإعلان -->
+    <div class="ad-modal" id="adModal">
+        <div class="ad-box">
+            <h3 style="margin-top: 0; color: #d8b4fe;">📺 جاري عرض الإعلان</h3>
+            <div style="background: var(--bg); padding: 30px 15px; border-radius: 10px; margin: 15px 0; border: 1px dashed var(--primary);">
+                <p style="margin: 0; font-size: 14px;">مساحة إعلانية (يمكنك وضع كود Adsterra أو Monetag هنا)</p>
+            </div>
+            <p id="adTimerText" style="font-weight: bold; color: var(--success);">الوقت المتبقي: 5 ثوانٍ...</p>
+        </div>
+    </div>
+
+    <!-- شريط التنقل السفلي -->
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="switchPage('tasks', this)">
+            <span class="nav-icon">⛏️</span>المهام والتعدين
+        </div>
+        <div class="nav-item" onclick="switchPage('wallet', this)">
+            <span class="nav-icon">💰</span>المحفظة
+        </div>
+        <div class="nav-item" onclick="switchPage('connect', this)">
+            <span class="nav-icon">🔗</span>ربط المحفظة
+        </div>
+        <div class="nav-item" onclick="switchPage('profile', this)">
+            <span class="nav-icon">👤</span>حسابي
+        </div>
+    </div>
+
+    <script>
+        let balance = 0;
+        let completedTasks = 0;
+        let savedAddress = "";
+
+        // متغيرات التعدين
+        let isMining = false;
+        let minedAmount = 0;
+        let miningInterval = null;
+
+        // التنقل بين الخانات
+        function switchPage(pageId, element) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            element.classList.add('active');
+        }
+
+        // تشغيل وإيقاف التعدين بسرعة متوسطة
+        function toggleMining() {
+            const btn = document.getElementById('mineBtn');
+            const claimBtn = document.getElementById('claimBtn');
+
+            if (!isMining) {
+                isMining = true;
+                btn.innerText = "إيقاف التعدين";
+                btn.style.background = "#dc2626";
+                claimBtn.style.display = "inline-block";
+
+                // سرعة متوسطة: إضافة 0.05 نقطة كل 300 ملي ثانية
+                miningInterval = setInterval(() => {
+                    minedAmount += 0.05;
+                    document.getElementById('miningDisplay').innerText = minedAmount.toFixed(2);
+                }, 300);
+            } else {
+                isMining = false;
+                clearInterval(miningInterval);
+                btn.innerText = "بدء التعدين";
+                btn.style.background = "";
+            }
+        }
+
+        // جمع أرباح التعدين وإضافتها للرصيد
+        function claimMined() {
+            if (minedAmount <= 0) return;
+            balance += minedAmount;
+            minedAmount = 0;
+            document.getElementById('miningDisplay').innerText = "0.00";
+            updateUI();
+        }
+
+        // كود مهام مشاهدة الإعلانات
+        function watchAd(btn, reward) {
+            const modal = document.getElementById('adModal');
+            const timerText = document.getElementById('adTimerText');
+            let seconds = 5;
+
+            btn.disabled = true;
+            modal.style.display = "flex";
+            timerText.innerText = `الوقت المتبقي: ${seconds} ثوانٍ...`;
+
+            const adCountdown = setInterval(() => {
+                seconds--;
+                if (seconds > 0) {
+                    timerText.innerText = `الوقت المتبقي: ${seconds} ثوانٍ...`;
+                } else {
+                    clearInterval(adCountdown);
+                    modal.style.display = "none";
+                    balance += reward;
+                    completedTasks++;
+                    updateUI();
+                    btn.innerText = "مكتملة ✓";
+                    btn.style.background = "#10b981";
+                }
+            }, 1000);
+        }
+
+        // تنفيذ مهام القنوات والبوتات
+        function completeTask(btn, reward, url) {
+            if (url !== '#') window.open(url, '_blank');
+            btn.disabled = true;
+            btn.innerText = "جاري التحقق...";
+            
+            setTimeout(() => {
+                balance += reward;
+                completedTasks++;
+                updateUI();
+                btn.innerText = "مكتملة ✓";
+                btn.style.background = "#10b981";
+            }, 3000);
+        }
+
+        // تحديث اسم المستخدم في الملف الشخصي
+        function updateUsername() {
+            const newName = document.getElementById('usernameInput').value.trim();
+            if (newName) {
+                document.getElementById('displayUsername').innerText = newName;
+                document.getElementById('usernameInput').value = "";
+            }
+        }
+
+        // ربط وحفظ المحفظة
+        function saveWallet() {
+            const addr = document.getElementById('walletAddress').value.trim();
+            if (addr.length < 10) {
+                alert("يرجى إدخال عنوان محفظة صحيح!");
+                return;
+            }
+            savedAddress = addr;
+            document.getElementById('walletStatus').innerText = "✅ تم ربط المحفظة بنجاح!";
+            document.getElementById('profileWallet').innerText = addr.substring(0, 8) + "..." + addr.slice(-4);
+        }
+
+        // طلب السحب
+        function withdraw() {
+            if (!savedAddress) {
+                alert("يرجى ربط محفظتك أولاً من خانة 'ربط المحفظة'!");
+                return;
+            }
+            if (balance < 500) {
+                alert("عذراً، الحد الأدنى للسحب هو 500 نقطة.");
+                return;
+            }
+            document.getElementById('history').innerText = `تم طلب سحب ${balance.toFixed(2)} نقطة إلى المحفظة (${savedAddress.substring(0,6)}...) - قيد المراجعة.`;
+            balance = 0;
+            updateUI();
+            alert("تم إرسال طلب السحب بنجاح!");
+        }
+
+        // تحديث الأرقام في الواجهة
+        function updateUI() {
+            document.getElementById('userBalance').innerText = balance.toFixed(2);
+            document.getElementById('walletBalance').innerText = balance.toFixed(2);
+            document.getElementById('tasksCount').innerText = completedTasks;
+        }
+    </script>
+</body>
+</html>
